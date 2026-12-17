@@ -44,10 +44,10 @@ def test_registration_invalid_password(unique_email):
 @pytest.mark.parametrize(
     "field,bad_value",
     [
-        ("username", "testgmail.com"),
-        ("password", "asdfghjqwe"),
-        ("password", "Password1234"),
-        ("password", "test$")
+       pytest.param ("username", "testgmail.com", id="username"),
+        pytest.param("password", "asdfghjqwe",id="password1"),
+        pytest.param("password", "Password1234",id="password2"),
+        pytest.param("password", "test$",id="password3")
     ]
 )
 
@@ -82,3 +82,36 @@ def test_registration_invalid_value(new_user,field,bad_value):
 #     assert error_message in body['message'][field]
 #     assert body['status'] == 400
 #     assert body['error'].lower() == 'bad request'
+
+@pytest.mark.parametrize("absent_field",["username", "password"])
+
+def test_registration_with_absent_field(new_user,absent_field):
+    payload = asdict(new_user)
+    del payload[absent_field]
+
+    response = requests.post(f"{API_BASE_URL}/v1/user/registration/usernamepassword", json=payload)
+    assert response.status_code == 400
+    assert absent_field in response.json()["message"]
+
+@pytest.mark.parametrize("empty_field",["username", "password"])
+
+def test_registration_with_empty_field(new_user,empty_field):
+    payload = asdict(new_user)
+    payload[empty_field] =""
+
+    response = requests.post(f"{API_BASE_URL}/v1/user/registration/usernamepassword", json=payload)
+    assert response.status_code == 400
+    assert empty_field in response.json()["message"]
+
+def test_registration_with_duplicate_user(new_user):
+    payload = asdict(new_user)
+    first_response = requests.post(f"{API_BASE_URL}/v1/user/registration/usernamepassword", json=payload)
+    assert first_response.status_code == 200
+
+    second_response = requests.post(f"{API_BASE_URL}/v1/user/registration/usernamepassword", json=payload)
+    assert second_response.status_code == 409
+    assert "User already exists" in second_response.json()["message"]
+    assert second_response.json()["status"] == 409
+    assert second_response.json()["error"] == "Conflict"
+    assert second_response.json()["path"] == "/v1/user/registration/usernamepassword"
+
