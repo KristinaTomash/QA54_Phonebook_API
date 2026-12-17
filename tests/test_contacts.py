@@ -32,7 +32,7 @@ def test_get_contacts_with_format_token(auth_token):
 
 @pytest.mark.parametrize(
     "req_fields",[
-        "name","lastName","address"
+        "name","lastName","address","email"
     ]
 )
 def test_add_contact_with_req_fields(auth_headers, contact_data, req_fields):
@@ -43,16 +43,8 @@ def test_add_contact_with_req_fields(auth_headers, contact_data, req_fields):
     assert response.status_code == 400
     assert req_fields in response.json()["message"]
 
-def test_add_contact(auth_headers):
-    new_contact = {
-        "name": "Kristina",
-        "lastName": "Tomash",
-        "email": "test123@gmail.com",
-        "phone": "0534343434",
-        "address": "street,123",
-        "description": "QA"
-
-    }
+def test_add_contact(auth_headers,contact_data):
+    new_contact = asdict(contact_data)
     response = requests.post(f"{API_BASE_URL}/v1/contacts", json=new_contact,headers=auth_headers)
     assert response.status_code == 200
     assert "Contact" in response.json()["message"]
